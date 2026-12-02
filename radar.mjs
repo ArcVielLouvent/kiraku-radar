@@ -6,6 +6,7 @@ const keywords = JSON.parse(fs.readFileSync('keywords.json', 'utf8'));
 const seen = fs.existsSync('seen.json') ? JSON.parse(fs.readFileSync('seen.json', 'utf8')) : {};
 const now = Math.floor(Date.now() / 1000);
 const since = now - 60 * 60 * 24 * 2; // look back 2 days, dedupe via seen.json
+const noise = /who is hiring|who wants to be hired|freelancer\? seeking|seeking freelancer|hiring/i;
 const intent = /\?|looking for|recommend|alternative|is there|any tool|how do (you|i)|best way|suggest|struggl|annoying|tired of/i;
 
 const found = [];
@@ -17,7 +18,7 @@ const clean = (s = '') =>
     .replace(/\s+/g, ' ').trim().slice(0, 400);
 
 async function hn(q) {
-  const url = `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(q)}&tags=(story,comment)&numericFilters=created_at_i>${since}&hitsPerPage=20`;
+  const url = `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent('"' + q + '"')}&tags=(story,comment)&numericFilters=created_at_i>${since}&hitsPerPage=20`;
   const r = await fetch(url);
   if (!r.ok) { notes.push(`HN ${r.status} for "${q}"`); return; }
   const j = await r.json();
@@ -63,6 +64,9 @@ const fresh = [];
 for (const f of found) {
   if (seen[f.id]) continue;
   seen[f.id] = now;
+  const hay = (f.title + ' ' + f.text).toLowerCase();
+  if (noise.test(f.title)) continue;
+  if (!hay.includes(f.kw.toLowerCase())) continue;
   if (!intent.test(f.title + ' ' + f.text)) continue;
   fresh.push(f);
 }
