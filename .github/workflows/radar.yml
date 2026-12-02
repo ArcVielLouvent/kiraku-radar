@@ -1,0 +1,32 @@
+name: radar
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node radar.mjs
+      - name: Open issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f issue.md ]; then
+            gh label create radar --force >/dev/null 2>&1 || true
+            gh issue create --title "$(cat issue.title)" --body-file issue.md --label radar
+          fi
+      - name: Save seen
+        run: |
+          git config user.name radar
+          git config user.email radar@users.noreply.github.com
+          git add seen.json
+          git commit -m "update seen" || true
+          git push || true
