@@ -15,6 +15,9 @@ jobs:
         with:
           node-version: 20
       - run: node radar.mjs
+        env:
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
       - name: Open issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

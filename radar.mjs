@@ -35,9 +35,30 @@ async function hn(q) {
   }
 }
 
+const UA = 'script:kiraku-radar:0.1 (by /u/Arcsviel)';
+let redditToken = null;
+async function getRedditToken() {
+  const id = process.env.REDDIT_CLIENT_ID, sec = process.env.REDDIT_CLIENT_SECRET;
+  if (!id || !sec) return null;
+  const r = await fetch('https://www.reddit.com/api/v1/access_token', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Basic ' + Buffer.from(id + ':' + sec).toString('base64'),
+      'User-Agent': UA,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+  });
+  if (!r.ok) { notes.push(`Reddit token ${r.status} for "auth"`); return null; }
+  return (await r.json()).access_token || null;
+}
+
 async function reddit(q) {
-  const url = `https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&sort=new&t=week&limit=20`;
-  const r = await fetch(url, { headers: { 'User-Agent': 'kiraku-radar/0.1 (personal research)' } });
+  const qs = `q=${encodeURIComponent(q)}&sort=new&t=week&limit=20&raw_json=1`;
+  const url = redditToken ? `https://oauth.reddit.com/search?${qs}` : `https://www.reddit.com/search.json?${qs}`;
+  const headers = { 'User-Agent': UA };
+  if (redditToken) headers.Authorization = 'Bearer ' + redditToken;
+  const r = await fetch(url, { headers });
   if (!r.ok) { notes.push(`Reddit ${r.status} for "${q}"`); return; }
   const j = await r.json();
   for (const c of j?.data?.children || []) {
@@ -53,6 +74,8 @@ async function reddit(q) {
     });
   }
 }
+
+try { redditToken = await getRedditToken(); } catch (e) { notes.push(`Reddit token error for "auth": ${e.message}`); }
 
 for (const q of keywords) {
   try { await hn(q); } catch (e) { notes.push(`HN error "${q}": ${e.message}`); }
