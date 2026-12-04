@@ -1,15 +1,20 @@
-[
-  "how do you organize your prompts",
-  "where do you store your prompts",
-  "prompt manager",
-  "save my prompts",
-  "reuse prompts",
-  "prompt library tool",
-  "organize prompts",
-  "snippet manager",
-  "cursor rules sync",
-  "claude code prompts reuse",
-  "mcp prompt library",
-  "dead bookmarks",
-  "bookmark manager developers"
-]
+{
+  "hn_queries": [
+    "prompts save reuse",
+    "prompt library",
+    "rewriting same prompt",
+    "lose my prompts",
+    "claude.md",
+    "cursor rules",
+    "custom instructions",
+    "snippets AI coding",
+    "bookmarks AI"
+  ],
+  "se_queries": [
+    "prompt manager",
+    "prompt library",
+    "snippet manager",
+    "bookmark manager",
+    "save prompts"
+  ]
+}
