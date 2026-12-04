@@ -6,7 +6,9 @@ import { classify } from './filter.mjs';
 const cfg = JSON.parse(fs.readFileSync('keywords.json', 'utf8'));
 const seen = fs.existsSync('seen.json') ? JSON.parse(fs.readFileSync('seen.json', 'utf8')) : {};
 const now = Math.floor(Date.now() / 1000);
-const since = now - 60 * 60 * 24 * 3; // 3 days back, dedupe via seen.json
+const LOOKBACK = Math.max(1, parseInt(process.env.LOOKBACK_DAYS || '3', 10) || 3);
+const since = now - 60 * 60 * 24 * LOOKBACK; // dedupe via seen.json
+const HITS = LOOKBACK > 3 ? 100 : 30;
 const UA = 'script:kiraku-radar:0.2 (by /u/Arcsviel)';
 
 const found = [];
@@ -20,7 +22,7 @@ const clean = (s = '') =>
     .replace(/\s+/g, ' ').trim().slice(0, 500);
 
 async function hn(q) {
-  const url = `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(q)}&tags=(story,comment)&numericFilters=created_at_i>${since}&hitsPerPage=30`;
+  const url = `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(q)}&tags=(story,comment)&numericFilters=created_at_i>${since}&hitsPerPage=${HITS}`;
   const r = await fetch(url);
   if (!r.ok) { notes.push(`HN ${r.status} for "${q}"`); return; }
   const j = await r.json();
@@ -37,7 +39,7 @@ async function hn(q) {
 }
 
 async function se(q) {
-  const url = `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=creation&q=${encodeURIComponent(q)}&site=softwarerecs&fromdate=${since}&pagesize=20`;
+  const url = `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=creation&q=${encodeURIComponent(q)}&site=softwarerecs&fromdate=${since}&pagesize=${HITS}`;
   const r = await fetch(url, { headers: { 'User-Agent': UA } });
   if (!r.ok) { notes.push(`SoftwareRecs ${r.status} for "${q}"`); return; }
   const j = await r.json();
@@ -93,7 +95,8 @@ if (fresh.length) {
   const date = new Date().toISOString().slice(0, 16).replace('T', ' ');
   fs.writeFileSync('issue.title', `Radar ${date} UTC - ${fresh.length} lead(s)`);
   let md = `Ask Claude: "cek radar" and I will draft replies. These are people expressing a need, not product pages.\n\n`;
-  for (const f of fresh) md += `### ${f.title}\n- ${f.source} | ${f.why} | query: \`${f.kw}\`\n- ${f.url}\n${f.text ? '> ' + f.text + '\n' : ''}\n`;
+  for (const f of fresh.slice(0, 40)) md += `### ${f.title}\n- ${f.source} | ${f.why} | query: \`${f.kw}\`\n- ${f.url}\n${f.text ? '> ' + f.text + '\n' : ''}\n`;
+  if (fresh.length > 40) md += `\n_${fresh.length - 40} more leads not shown (see last-run.json)._\n`;
   if (notes.length) md += `\n_Notes: ${[...new Set(notes.map((n) => n.split(' for ')[0]))].join(', ')}_\n`;
   fs.writeFileSync('issue.md', md);
 }
